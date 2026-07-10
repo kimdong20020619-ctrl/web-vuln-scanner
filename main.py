@@ -1,4 +1,7 @@
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))  # src 레이아웃: 패키지 미설치 상태로 직접 실행 지원
 
 from webscan.analyzer import Analyzer
 from webscan.persistence import load_alerts, save_alerts, save_analyzed

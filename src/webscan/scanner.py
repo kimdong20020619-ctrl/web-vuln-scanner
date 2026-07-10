@@ -10,7 +10,9 @@ class ScanError(Exception):
 
 
 class ZapScanner:
-    def __init__(self, target_url: str, zap_client=None, api_url: str = "http://localhost:8080", api_key: str = ""):
+    def __init__(self, target_url: str, zap_client=None, api_url: str = "http://127.0.0.1:8080", api_key: str = ""):
+        # "localhost"는 이 환경에서 IPv6(::1)로 먼저 해석되어 Docker Desktop의 포트 포워딩과 간헐적으로
+        # ConnectionResetError를 일으킴 — 127.0.0.1(IPv4)을 명시해 안정적으로 연결한다.
         self.target_url = target_url
         self.zap = zap_client or ZAPv2(apikey=api_key, proxies={"http": api_url, "https": api_url})
 
