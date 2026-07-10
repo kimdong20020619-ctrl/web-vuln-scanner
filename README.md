@@ -1,0 +1,23 @@
+# AI 보조 웹 취약점 스캐너
+
+OWASP ZAP으로 자동 스캔한 웹 취약점 경고를 로컬 Ollama LLM이 재분석해, 신뢰도가 낮은 경고의 오탐 여부를 재판정하고 심각도·수정 방법을 요약해 HTML 리포트로 정리하는 도구입니다. 스캔 대상은 항상 로컬 Docker로 띄운 OWASP Juice Shop(연습용 취약 웹앱)입니다.
+
+## 실행 방법
+
+1. [Docker Desktop](https://www.docker.com/products/docker-desktop) 설치 및 실행
+2. [Ollama](https://ollama.com) 설치 후 `ollama pull llama3`
+3. `python -m venv .venv && source .venv/Scripts/activate && pip install -r requirements.txt`
+4. `docker compose up -d` — Juice Shop(3000)과 ZAP(8080) 컨테이너 실행
+5. `python main.py` — 스캔 → LLM 재판정 → `report.html` 생성 (수 분 소요)
+6. `report.html`을 브라우저로 열어 결과 확인
+7. `python main.py --skip-scan` — 이미 스캔된 결과(`scan_results.json`)로 분석·리포트만 재실행(스캔 재실행 없이 빠르게 확인 가능)
+8. 종료 시 `docker compose down`
+
+## 구조
+
+- `ZapScanner`: ZAP API로 Juice Shop을 spider + active scan
+- `Analyzer`: ZAP 경고의 신뢰도(confidence)에 따라 로컬 Ollama LLM에게 재판정 요청(High/Confirmed는 생략, Low/Medium/False Positive는 재판정)
+- `HtmlReporter`: 판정 결과를 정적 HTML 리포트로 출력(공격자 제어 텍스트는 `html.escape()` 처리)
+- `persistence`: 스캔 결과와 분석 결과를 JSON으로 저장/로드해 단계별 재실행 지원
+
+설계 스펙: `docs/superpowers/specs/2026-07-10-web-vuln-scanner-design.md`
