@@ -10,27 +10,47 @@ class ScanError(Exception):
 
 
 class ZapScanner:
-    def __init__(self, target_url: str, zap_client=None, api_url: str = "http://127.0.0.1:8080", api_key: str = ""):
+    def __init__(
+        self,
+        target_url: str,
+        zap_client=None,
+        api_url: str = "http://127.0.0.1:8080",
+        api_key: str = "",
+        retries: int = 5,
+        retry_delay: float = 3.0,
+    ):
         # "localhost"는 이 환경에서 IPv6(::1)로 먼저 해석되어 Docker Desktop의 포트 포워딩과 간헐적으로
         # ConnectionResetError를 일으킴 — 127.0.0.1(IPv4)을 명시해 안정적으로 연결한다.
         self.target_url = target_url
         self.zap = zap_client or ZAPv2(apikey=api_key, proxies={"http": api_url, "https": api_url})
+        self.retries = retries
+        self.retry_delay = retry_delay
+
+    def _call_with_retry(self, fn):
+        # Docker Desktop(Windows)의 포트 포워딩이 장시간 폴링 도중 연결을 간헐적으로 리셋하는 것이
+        # 실제 스캔에서 관측되어, ZAP API 호출마다 재시도를 둔다(1회 재시도로 부족해 여러 번 재시도).
+        last_error = None
+        for attempt in range(self.retries):
+            try:
+                return fn()
+            except Exception as e:
+                last_error = e
+                if attempt < self.retries - 1:
+                    time.sleep(self.retry_delay)
+        raise ScanError(f"ZAP API 호출이 {self.retries}회 재시도 후에도 실패했습니다: {last_error}")
 
     def scan(self) -> list[Alert]:
-        try:
-            self.zap.core.version
-        except Exception as e:
-            raise ScanError(f"ZAP API에 연결할 수 없습니다. Docker Compose가 실행 중인지 확인하세요: {e}")
+        self._call_with_retry(lambda: self.zap.core.version)
 
-        spider_id = self.zap.spider.scan(self.target_url)
-        while int(self.zap.spider.status(spider_id)) < 100:
+        spider_id = self._call_with_retry(lambda: self.zap.spider.scan(self.target_url))
+        while int(self._call_with_retry(lambda: self.zap.spider.status(spider_id))) < 100:
             time.sleep(2)
 
-        ascan_id = self.zap.ascan.scan(self.target_url)
-        while int(self.zap.ascan.status(ascan_id)) < 100:
+        ascan_id = self._call_with_retry(lambda: self.zap.ascan.scan(self.target_url))
+        while int(self._call_with_retry(lambda: self.zap.ascan.status(ascan_id))) < 100:
             time.sleep(5)
 
-        raw_alerts = self.zap.core.alerts(baseurl=self.target_url)
+        raw_alerts = self._call_with_retry(lambda: self.zap.core.alerts(baseurl=self.target_url))
         return [
             Alert(
                 name=a["alert"],
