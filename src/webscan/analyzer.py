@@ -39,6 +39,7 @@ class Analyzer:
             '"reasoning": "판정 근거 한두 문장", "fix_suggestion": "수정 권고 한두 문장"}'
         )
 
+        content = None  # 파싱/판정 실패 시에도 원본 LLM 응답을 보존해 사후 확인 가능하게 함(설계 스펙 요구사항)
         try:
             response = ollama.chat(model=self.model, messages=[{"role": "user", "content": prompt}])
             content = response["message"]["content"]
@@ -60,9 +61,12 @@ class Analyzer:
             )
         except Exception as e:
             logger.warning("alert '%s' 판정 실패: %s", alert.name, e)
+            reasoning = f"판정 불가: {e}"
+            if content is not None:
+                reasoning += f" (LLM 원본 응답: {content})"
             return AnalyzedAlert(
                 alert=alert,
                 verdict=Verdict.UNDETERMINED,
-                reasoning=f"판정 불가: {e}",
+                reasoning=reasoning,
                 fix_suggestion="",
             )

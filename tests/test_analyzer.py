@@ -72,6 +72,7 @@ def test_malformed_json_response_is_undetermined(monkeypatch):
 
     assert result.verdict == Verdict.UNDETERMINED
     assert "판정 불가" in result.reasoning
+    assert "이건 JSON이 아님" in result.reasoning
 
 
 def test_unexpected_verdict_value_is_undetermined(monkeypatch):
@@ -83,3 +84,17 @@ def test_unexpected_verdict_value_is_undetermined(monkeypatch):
     result = Analyzer(model="llama3").analyze([make_alert(confidence="Medium")])[0]
 
     assert result.verdict == Verdict.UNDETERMINED
+    assert '{"verdict": "MAYBE"' in result.reasoning
+
+
+def test_ollama_call_failure_is_undetermined_without_raw_response(monkeypatch):
+    def fake_chat(model, messages):
+        raise ConnectionError("Ollama에 연결할 수 없음")
+
+    monkeypatch.setattr(analyzer_module.ollama, "chat", fake_chat)
+
+    result = Analyzer(model="llama3").analyze([make_alert(confidence="Medium")])[0]
+
+    assert result.verdict == Verdict.UNDETERMINED
+    assert "판정 불가" in result.reasoning
+    assert "LLM 원본 응답" not in result.reasoning

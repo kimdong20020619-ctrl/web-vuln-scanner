@@ -21,3 +21,11 @@ OWASP ZAP으로 자동 스캔한 웹 취약점 경고를 로컬 Ollama LLM이 �
 - `persistence`: 스캔 결과와 분석 결과를 JSON으로 저장/로드해 단계별 재실행 지원
 
 설계 스펙: `docs/superpowers/specs/2026-07-10-web-vuln-scanner-design.md`
+
+## 보안 참고
+
+`docker-compose.yml`의 ZAP은 API 키 없이(`api.disablekey=true`) 모든 주소의 요청을 허용하도록 설정되어 있습니다(로컬호스트 외부에서 오는 API 요청도 permitted 처리). 이는 로컬 학습용 환경에서만 안전하며, 절대 8080 포트를 로컬호스트 밖(공용 네트워크 등)에 노출하지 마세요.
+
+## 알려진 제약 사항
+
+이 머신(RAM 7.8GB)에서는 Docker Desktop + ZAP(active scan) + Ollama를 동시 실행할 때 메모리 부족으로 Docker 엔진이 불안정해지는 현상이 관측되었습니다. 실제 스캔 실행 시 다른 무거운 프로그램을 종료하거나, 더 여유 있는 환경에서 실행하는 것을 권장합니다.

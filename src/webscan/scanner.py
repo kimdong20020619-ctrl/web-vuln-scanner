@@ -1,8 +1,11 @@
+import logging
 import time
 
 from zapv2 import ZAPv2
 
 from webscan.models import Alert
+
+logger = logging.getLogger(__name__)
 
 
 class ScanError(Exception):
@@ -36,6 +39,10 @@ class ZapScanner:
             except Exception as e:
                 last_error = e
                 if attempt < self.retries - 1:
+                    logger.warning(
+                        "ZAP API 호출 실패(%d/%d회 시도), %.1f초 후 재시도: %s",
+                        attempt + 1, self.retries, self.retry_delay, e,
+                    )
                     time.sleep(self.retry_delay)
         raise ScanError(f"ZAP API 호출이 {self.retries}회 재시도 후에도 실패했습니다: {last_error}")
 
