@@ -1,4 +1,5 @@
 import logging
+import os
 import time
 
 from zapv2 import ZAPv2
@@ -18,13 +19,21 @@ class ZapScanner:
         target_url: str,
         zap_client=None,
         api_url: str = "http://127.0.0.1:8080",
-        api_key: str = "",
+        api_key: str | None = None,
         retries: int = 5,
         retry_delay: float = 3.0,
     ):
         # "localhost"는 이 환경에서 IPv6(::1)로 먼저 해석되어 Docker Desktop의 포트 포워딩과 간헐적으로
         # ConnectionResetError를 일으킴 — 127.0.0.1(IPv4)을 명시해 안정적으로 연결한다.
         self.target_url = target_url
+        if api_key is None:
+            api_key = os.environ.get("ZAP_API_KEY", "")
+        # 실제 클라이언트를 쓰는데 키가 없으면 ZAP API가 무인증 상태라는 뜻이므로 진행하지 않는다.
+        if zap_client is None and not api_key:
+            raise ScanError(
+                "ZAP_API_KEY가 설정되지 않았습니다. .env 에 ZAP_API_KEY를 지정하고 "
+                "docker compose up 으로 ZAP을 다시 기동하십시오."
+            )
         self.zap = zap_client or ZAPv2(apikey=api_key, proxies={"http": api_url, "https": api_url})
         self.retries = retries
         self.retry_delay = retry_delay

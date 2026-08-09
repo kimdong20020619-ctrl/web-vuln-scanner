@@ -5,8 +5,11 @@ services:
       - "3000:3000"
   zap:
     image: zaproxy/zap-stable
-    command: zap.sh -daemon -host 0.0.0.0 -port 8080 -config api.disablekey=true -config api.addrs.addr.name=.* -config api.addrs.addr.regex=true
+    # ZAP API는 프록시 설정·스캔 실행·결과 조회를 모두 허용하므로 인증 없이 열면 제어권이 넘어간다.
+    # 키는 .env 의 ZAP_API_KEY 로 주입한다 (미설정 시 기동 실패 — fail-closed).
+    command: zap.sh -daemon -host 0.0.0.0 -port 8080 -config api.key=${ZAP_API_KEY:?ZAP_API_KEY must be set in .env} -config api.addrs.addr.name=.* -config api.addrs.addr.regex=true
     ports:
-      - "8080:8080"
+      # 호스트 루프백에만 게시한다. "8080:8080"은 전 인터페이스(0.0.0.0)에 노출된다.
+      - "127.0.0.1:8080:8080"
     depends_on:
       - juice-shop

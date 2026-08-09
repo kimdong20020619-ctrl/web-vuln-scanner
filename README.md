@@ -1,6 +1,10 @@
 # AI 보조 웹 취약점 스캐너
 
+[![security](https://github.com/kimdong20020619-ctrl/web-vuln-scanner/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/kimdong20020619-ctrl/web-vuln-scanner/actions/workflows/security.yml)
+
 OWASP ZAP으로 자동 스캔한 웹 취약점 경고를 로컬 Ollama LLM이 재분석해, 신뢰도가 낮은 경고의 오탐 여부를 재판정하고 심각도·수정 방법을 요약해 HTML 리포트로 정리하는 도구입니다. 스캔 대상은 항상 로컬 Docker로 띄운 OWASP Juice Shop(연습용 취약 웹앱)입니다.
+
+> **스캐너 자체 감사**: 자체 보안 감사에서 ZAP 데몬이 인증 없이(`api.disablekey=true`) 전 인터페이스에 열려 있는 결함(CWE-306)을 발견해 수정했습니다. 현재는 API 키를 요구하고 포트를 `127.0.0.1`에만 게시합니다 — 키 미설정 시 컨테이너와 스캔이 모두 실패하는 fail-closed 구성입니다. 실행 전 `.env.example`을 `.env`로 복사해 `ZAP_API_KEY`를 채우십시오.
 
 ## 실행 방법
 
