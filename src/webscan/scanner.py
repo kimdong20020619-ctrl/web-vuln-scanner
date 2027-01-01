@@ -31,8 +31,8 @@ class ZapScanner:
         # 실제 클라이언트를 쓰는데 키가 없으면 ZAP API가 무인증 상태라는 뜻이므로 진행하지 않는다.
         if zap_client is None and not api_key:
             raise ScanError(
-                "ZAP_API_KEY가 설정되지 않았습니다. .env 에 ZAP_API_KEY를 지정하고 "
-                "docker compose up 으로 ZAP을 다시 기동하십시오."
+                "ZAP_API_KEY가 설정되지 않았습니다. 프로젝트 폴더의 .env 에 ZAP_API_KEY를 지정하고"
+                "(.env.example 참고) docker compose up -d 로 ZAP을 다시 기동한 뒤 python main.py 를 실행하십시오."
             )
         self.zap = zap_client or ZAPv2(apikey=api_key, proxies={"http": api_url, "https": api_url})
         self.retries = retries
